@@ -6,6 +6,7 @@ BioC / PMC API, recording license types (CC-BY, CC0, etc.) and section headings.
 
 import json
 import logging
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -36,11 +37,15 @@ class PMCLoader:
 
     def fetch_bioc_json(self, pmcid: str) -> Optional[Dict[str, Any]]:
         """Fetch BioC formatted article JSON for a given PMCID (e.g. PMC7095448)."""
-        clean_pmcid = pmcid.strip()
-        if not clean_pmcid.upper().startswith("PMC"):
+        clean_pmcid = pmcid.strip().upper()
+        if not clean_pmcid.startswith("PMC"):
             clean_pmcid = f"PMC{clean_pmcid}"
+        if not re.fullmatch(r"PMC\d+", clean_pmcid):
+            raise ValueError(f"Invalid PMCID format: {pmcid!r}")
 
-        raw_file = self.raw_dir / f"{clean_pmcid}.json"
+        raw_file = (self.raw_dir / f"{clean_pmcid}.json").resolve()
+        if not raw_file.is_relative_to(self.raw_dir.resolve()):
+            raise ValueError(f"Path traversal blocked for PMCID: {pmcid!r}")
         if raw_file.exists():
             return json.loads(raw_file.read_text(encoding="utf-8"))
 

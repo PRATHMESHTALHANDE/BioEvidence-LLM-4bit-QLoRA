@@ -4,7 +4,7 @@ model:
   torch_dtype: "bfloat16" # fallback to float16 if bfloat16 is not supported
   max_seq_length: 2048
   device_map: "auto"
-  trust_remote_code: true
+  trust_remote_code: false
   attn_implementation: "sdpa" # scaled dot-product attention
 
 quantization:

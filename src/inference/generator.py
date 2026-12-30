@@ -43,7 +43,7 @@ class BioEvidenceGenerator:
         logger.info("Loading tokenizer from %s", self.base_model_name)
         self.tokenizer = AutoTokenizer.from_pretrained(
             self.base_model_name,
-            trust_remote_code=True,
+            trust_remote_code=False,
             padding_side="right",
         )
         if self.tokenizer.pad_token is None:
@@ -64,7 +64,7 @@ class BioEvidenceGenerator:
             quantization_config=bnb_config,
             device_map="auto" if self.device == "cuda" else None,
             torch_dtype=torch.float16 if self.device == "cuda" else torch.float32,
-            trust_remote_code=True,
+            trust_remote_code=False,
         )
 
         if self.adapter_path:

@@ -530,8 +530,6 @@ def deploy_to_hf_action(
         "scripts.publish_to_hf",
         "--model",
         "--dataset",
-        "--token",
-        effective_token,
         "--model-repo",
         model_repo,
         "--dataset-repo",
@@ -540,9 +538,14 @@ def deploy_to_hf_action(
     if private:
         cmd.append("--private")
 
+    # Pass token via environment variable instead of CLI argv to avoid process-list disclosure.
+    sub_env = os.environ.copy()
+    sub_env["HF_TOKEN"] = effective_token
+
     proc = subprocess.Popen(
         cmd,
         cwd=str(PROJECT_ROOT),
+        env=sub_env,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -568,9 +571,17 @@ def deploy_to_hf_action(
 
 
 def create_app() -> gr.Blocks:
-    default_token = os.getenv("HF_TOKEN", "")
-    default_model_repo = os.getenv("MODEL_REPO_ID", "Bhupati1998/BioEvidence-LLM-1.5B")
-    default_dataset_repo = os.getenv("DATASET_REPO_ID", "Bhupati1998/BioEvidence-Datasets")
+    # Never serialize HF_TOKEN into the Gradio frontend config JSON; read server-side when blank.
+    default_model_repo = (
+        os.getenv("MODEL_REPO_ID")
+        or os.getenv("HF_MODEL_REPO")
+        or "Bhupati1998/BioEvidence-LLM-1.5B"
+    )
+    default_dataset_repo = (
+        os.getenv("DATASET_REPO_ID")
+        or os.getenv("HF_DATASET_REPO")
+        or "Bhupati1998/BioEvidence-Datasets"
+    )
 
     plot1, plot2, plot3 = get_plots()
 
@@ -987,7 +998,7 @@ One-click publishing of your fine-tuned LoRA adapter and datasets directly to yo
                     token_input = gr.Textbox(
                         label="Hugging Face Access Token (WRITE)",
                         placeholder="hf_... (Automatically uses token from .env if left blank)",
-                        value=default_token,
+                        value="",
                         type="password",
                     )
                     private_checkbox = gr.Checkbox(label="Make Repositories Private", value=False)

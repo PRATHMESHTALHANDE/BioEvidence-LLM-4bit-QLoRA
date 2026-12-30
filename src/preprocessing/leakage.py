@@ -18,10 +18,13 @@ def split_records_by_pmid(
     """
     rng = random.Random(random_seed)
 
-    # Group records by article identifier
+    # Group records by article/document identifier so multi-Q&A items cannot leak across splits.
     article_groups: Dict[str, List[BiomedicalRecord]] = defaultdict(list)
     for rec in records:
-        key = rec.pmid or rec.pmcid or rec.id
+        doc_key = None
+        if rec.provenance and isinstance(rec.provenance.additional_metadata, dict):
+            doc_key = rec.provenance.additional_metadata.get("doc_id") or rec.provenance.additional_metadata.get("file")
+        key = rec.pmid or rec.pmcid or (f"{rec.source}:{doc_key}" if doc_key else rec.id)
         article_groups[key].append(rec)
 
     keys = list(article_groups.keys())

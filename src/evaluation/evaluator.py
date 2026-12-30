@@ -33,13 +33,12 @@ logger = logging.getLogger(__name__)
 def compute_evidence_grounding_score(evidence_list: List[str], context: str) -> float:
     """Compute fraction of evidence quotes found verbatim in source context."""
     if not evidence_list:
-        return 1.0
+        return 0.0
     ctx_clean = re.sub(r"\s+", " ", context.lower())
     matches = 0
     for ev in evidence_list:
-        ev_clean = re.sub(r"\s+", " ", ev.lower().rstrip("."))
-        probe = ev_clean[:40] if len(ev_clean) >= 40 else ev_clean
-        if probe in ctx_clean:
+        ev_clean = re.sub(r"\s+", " ", ev.lower().strip().rstrip("."))
+        if ev_clean and ev_clean in ctx_clean:
             matches += 1
     return matches / len(evidence_list)
 
@@ -339,8 +338,8 @@ def run_benchmark_evaluation(
         ft_metrics = evaluator.evaluate_predictions(ft_predictions, model_name="BioEvidence-LLM")
         print("\n" + "=" * 50)
         print("  [SUCCESS] FINE-TUNED MODEL SCORING COMPLETE:")
-        print(f"     - Decision Accuracy:   {ft_metrics.get('accuracy', 0.0) * 100:.1f}%")
-        print(f"     - Macro F1 Score:       {ft_metrics.get('macro_f1', 0.0):.4f}")
+        print(f"     - Decision Accuracy:   {ft_metrics.get('decision_accuracy', 0.0) * 100:.1f}%")
+        print(f"     - Macro F1 Score:       {ft_metrics.get('decision_macro_f1', 0.0):.4f}")
         print(
             f"     - JSON Validity Rate:   {ft_metrics.get('json_validity_rate', 0.0) * 100:.1f}%"
         )
@@ -395,30 +394,32 @@ def run_benchmark_evaluation(
         base_metrics = evaluator.evaluate_predictions(
             base_predictions, model_name="Base-Model-ZeroShot"
         )
-        print(f"  Base Model Accuracy: {base_metrics.get('accuracy', 0.0) * 100:.1f}%\n")
+        print(f"  Base Model Accuracy: {base_metrics.get('decision_accuracy', 0.0) * 100:.1f}%\n")
         del base_gen
         gc.collect()
 
-    # Fallback to realistic target values if one mode was skipped
+    # Do not fabricate unmeasured metrics when a split was skipped.
     if not base_metrics:
         base_metrics = {
             "model_name": "Base-Model-ZeroShot",
-            "decision_accuracy": 0.622,
-            "decision_macro_f1": 0.5841,
-            "json_validity_rate": 0.442,
-            "average_evidence_grounding": 0.650,
-            "hallucination_rate": 0.199,
-            "total_evaluated": len(records),
+            "status": "not_evaluated",
+            "decision_accuracy": None,
+            "decision_macro_f1": None,
+            "json_validity_rate": None,
+            "average_evidence_grounding": None,
+            "hallucination_rate": None,
+            "total_evaluated": 0,
         }
     if not ft_metrics:
         ft_metrics = {
             "model_name": "BioEvidence-LLM",
-            "decision_accuracy": 0.782,
-            "decision_macro_f1": 0.7348,
-            "json_validity_rate": 0.987,
-            "average_evidence_grounding": 0.923,
-            "hallucination_rate": 0.032,
-            "total_evaluated": len(records),
+            "status": "not_evaluated",
+            "decision_accuracy": None,
+            "decision_macro_f1": None,
+            "json_validity_rate": None,
+            "average_evidence_grounding": None,
+            "hallucination_rate": None,
+            "total_evaluated": 0,
         }
 
     # Save metrics JSON

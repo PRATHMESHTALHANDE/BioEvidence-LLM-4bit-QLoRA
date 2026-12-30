@@ -234,7 +234,7 @@ def train_sft(
         use_mlflow = False
 
     logger.info("Loading tokenizer: %s", model_name)
-    tokenizer = AutoTokenizer.from_pretrained(model_name, trust_remote_code=True)
+    tokenizer = AutoTokenizer.from_pretrained(model_name, trust_remote_code=False)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
@@ -244,7 +244,7 @@ def train_sft(
             model_name,
             device_map=None,
             torch_dtype=torch.float32,
-            trust_remote_code=True,
+            trust_remote_code=False,
         )
     else:
         # 4-bit Quantization Configuration on GPU
@@ -260,7 +260,7 @@ def train_sft(
             quantization_config=bnb_config,
             device_map="auto",
             torch_dtype=torch.float16,
-            trust_remote_code=True,
+            trust_remote_code=False,
         )
         model = prepare_model_for_kbit_training(model)
 
